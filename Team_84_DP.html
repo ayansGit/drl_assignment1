@@ -7517,7 +7517,8 @@ a.anchor-link {
 <div class="jp-InputPrompt jp-InputArea-prompt">In [1]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Timestamp and host details are captured from the active Prayogshala environment.</span>
+<span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">import</span> <span class="nn">socket</span><span class="o">,</span> <span class="nn">platform</span>
 
 <span class="n">VM_ID</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">socket</span><span class="o">.</span><span class="n">gethostname</span><span class="p">()</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">platform</span><span class="o">.</span><span class="n">platform</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span>
@@ -7535,8 +7536,8 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Execution timestamp: 2026-12-11 22:19:58
-Virtual Machine ID: ip-10-3-23-224.ap-south-1.compute.internal Linux-5.14.0-503.14.1.el9_5.x86_64-x86_64-with-glibc2.34
+<pre>Execution timestamp: 2026-12-13 20:13:40
+Virtual Machine ID: ip-10-3-18-87.ap-south-1.compute.internal Linux-5.14.0-503.14.1.el9_5.x86_64-x86_64-with-glibc2.34
 </pre>
 </div>
 </div>
@@ -7582,7 +7583,7 @@ Virtual Machine ID: ip-10-3-23-224.ap-south-1.compute.internal Linux-5.14.0-503.
 <tr>
 <td>5</td>
 <td>Shazaad Shammi Vinad</td>
-<td>2025DC04009</td>
+<td>2025dc04009</td>
 </tr>
 </tbody>
 </table>
@@ -7674,15 +7675,10 @@ Virtual Machine ID: ip-10-3-23-224.ap-south-1.compute.internal Linux-5.14.0-503.
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Dataset-and-group-specific-configuration">Dataset and group-specific configuration<a class="anchor-link" href="#Dataset-and-group-specific-configuration">¶</a></h2><p><strong>Column mapping.</strong> The CSV does not use the exact column names from the assignment, so I mapped them like this (my interpretation, not stated in the assignment): <code>ProductName</code> is Product, <code>OrderItemQuantity</code> is Quantity Ordered and <code>ProductStandardCost</code> is Cost per Unit. <code>PerUnitPrice</code> is a selling price, so I did not use it as the purchase cost.</p>
-<p><strong>Aggregation.</strong> Demand is the sum of Quantity Ordered per product and calendar month. The monthly cost is the average Cost per Unit of that month.</p>
-<p><strong>Planning window.</strong> The data is very sparse: 400 order lines, 275 products and 54 calendar months, with many months empty. I used June 2016 to May 2017 as the 12 months. Every month in it has at least one record, and it has the most product-month records among such 12-month stretches.</p>
-<p><strong>Filling missing values.</strong></p>
-<ul>
-<li>Missing demand: a product-month with no order line is treated as zero recorded demand. This is an assumption. It does not prove that nobody wanted the product that month.</li>
-<li>Missing cost: the product's average cost over its whole history is used for that month.</li>
-</ul>
-<p><strong>Product selection.</strong> The number of products is $n = (G \bmod 3) + 2 = 2$. I took the products that have orders in at least two months of the window, sorted their names, and picked $n$ of them with <code>random.sample</code> after seeding with 84. Each product is solved as its own MDP, with independent capacities and no shared budget.</p>
+<h2 id="Dataset-and-group-specific-configuration">Dataset and group-specific configuration<a class="anchor-link" href="#Dataset-and-group-specific-configuration">¶</a></h2><p><strong>Column mapping.</strong> The CSV does not use the exact column names from the assignment, so I mapped them as follows (this is my interpretation): <code>ProductName</code> is Product, <code>OrderItemQuantity</code> is Quantity Ordered, and <code>ProductStandardCost</code> is Cost per Unit. <code>PerUnitPrice</code> is a selling price, so I do not use it as purchase cost.</p>
+<p><strong>Aggregation and window.</strong> Demand is summed and unit cost averaged for each product and calendar month. I use June 2016 to May 2017 because every month in this 12-month window has at least one source record, and this window has the greatest number of observed product-month pairs among the complete 12-month windows.</p>
+<p><strong>Missing observations.</strong> If a product has no order line in a month, I fill its recorded demand with zero for this model. That only means the dataset has no recorded orders; it does not confirm actual demand was zero. For missing monthly cost, I use that product's average unit cost over its full history.</p>
+<p><strong>Product selection.</strong> The number of products is $n = (G \bmod 3) + 2 = 2$. I keep products with orders in at least two distinct months of the planning window, sort their names, and select two with <code>random.sample</code> using seed 84. The two-month minimum gives each selected product at least some repeated observations within the chosen period, rather than selecting a product with just one recorded month. It is still sparse evidence: each selected product has recorded demand in only 2 of 12 months. The other ten months are zero recorded demand by assumption, not verified zero actual demand. Each selected product is solved as a separate MDP with independent capacity and no shared budget.</p>
 </div>
 </div>
 </div>
@@ -8567,14 +8563,14 @@ $$V(i, a) \leftarrow \max_{x \in A(i, a)} \sum_{w} P(w \mid i) \left[ r(i, a, x,
 <th>Intel Xeon E5-2695 V2</th>
 <td>13</td>
 <td>0.0</td>
-<td>0.658</td>
+<td>0.539</td>
 <td>-458246.92</td>
 </tr>
 <tr>
 <th>AMD 100-506061</th>
 <td>13</td>
 <td>0.0</td>
-<td>0.595</td>
+<td>0.508</td>
 <td>-148573.95</td>
 </tr>
 </tbody>
@@ -10097,7 +10093,7 @@ $$\pi'(i, a) = \arg\max_{x \in A(i, a)} \sum_{w} P(w \mid i) \left[ r(i, a, x, w
 <td>3</td>
 <td>38</td>
 <td>0.0</td>
-<td>0.551</td>
+<td>0.518</td>
 <td>-458246.92</td>
 </tr>
 <tr>
@@ -10105,7 +10101,7 @@ $$\pi'(i, a) = \arg\max_{x \in A(i, a)} \sum_{w} P(w \mid i) \left[ r(i, a, x, w
 <td>3</td>
 <td>30</td>
 <td>0.0</td>
-<td>0.438</td>
+<td>0.371</td>
 <td>-148573.95</td>
 </tr>
 </tbody>
@@ -11839,7 +11835,7 @@ $$\pi'(i, a) = \arg\max_{x \in A(i, a)} \sum_{w} P(w \mid i) \left[ r(i, a, x, w
 <th>VI</th>
 <td>13</td>
 <td>-</td>
-<td>0.658</td>
+<td>0.539</td>
 <td>-458246.915</td>
 <td>457493.632</td>
 <td>49.80</td>
@@ -11849,7 +11845,7 @@ $$\pi'(i, a) = \arg\max_{x \in A(i, a)} \sum_{w} P(w \mid i) \left[ r(i, a, x, w
 <th>PI</th>
 <td>38</td>
 <td>3</td>
-<td>0.551</td>
+<td>0.518</td>
 <td>-458246.915</td>
 <td>457493.632</td>
 <td>49.80</td>
@@ -11860,7 +11856,7 @@ $$\pi'(i, a) = \arg\max_{x \in A(i, a)} \sum_{w} P(w \mid i) \left[ r(i, a, x, w
 <th>VI</th>
 <td>13</td>
 <td>-</td>
-<td>0.595</td>
+<td>0.508</td>
 <td>-148573.948</td>
 <td>151920.839</td>
 <td>65.34</td>
@@ -11870,7 +11866,7 @@ $$\pi'(i, a) = \arg\max_{x \in A(i, a)} \sum_{w} P(w \mid i) \left[ r(i, a, x, w
 <th>PI</th>
 <td>30</td>
 <td>3</td>
-<td>0.438</td>
+<td>0.371</td>
 <td>-148573.948</td>
 <td>151920.839</td>
 <td>65.34</td>
@@ -12116,15 +12112,15 @@ AMD 100-506061: max |V_VI - V_PI| = 0.00e+00, states with a different order = 0
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=68d0afd2">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=0a8c6669">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="Answers-to-the-Task-4-questions">Answers to the Task 4 questions<a class="anchor-link" href="#Answers-to-the-Task-4-questions">¶</a></h3><p><strong>Do VI and PI give the same optimal values?</strong> Yes. For both products the largest difference between the VI and PI value functions is 0, and the policies agree in all 288 states of each product. Different policies can still reach the same optimal value. This happens when two orders have the same expected value in a state (a tie). Both algorithms break ties towards the smaller order, which is why the policies are identical here. With another tie-breaking rule the policies could differ in those states while the values stay equal.</p>
-<p><strong>Which algorithm converges faster?</strong> VI needed 13 Bellman sweeps for each product (12 months plus one sweep to confirm that nothing changes). PI needed 3 improvement iterations with 38 (Intel) and 30 (AMD) evaluation sweeps in total. A VI sweep takes a maximum over all feasible orders, while a PI evaluation sweep only evaluates the current order, so the sweep counts are not directly comparable. Here each state has at most two feasible orders (0 or the maximum order), so a VI sweep costs only about twice a PI evaluation sweep. The measured runtimes are mixed (PI was faster for Intel, VI for AMD) and the differences are only a few hundredths of a second, so I cannot name a clear winner from this single run.</p>
-<p><strong>Shortage penalty of 5 times the cost (first product).</strong> The re-optimised policy changes 13 of the 288 states, and in all of them it orders 10 units where the base policy ordered nothing. In every month the ordering threshold moves up by one inventory step (10 units). A shortage is now much more expensive than holding stock, so it is worth keeping more stock as protection. The simulated costs did not change, because none of these 13 states can be reached: the inventory starts at 10 and can grow by at most 10 units a month, so it never gets as high as the changed states. For this product the order limit, not the penalty, is the real bottleneck.</p>
+<h3 id="Answers-to-the-Task-4-questions">Answers to the Task 4 questions<a class="anchor-link" href="#Answers-to-the-Task-4-questions">¶</a></h3><p>VI and PI produced identical value functions and policies for both products. Different policies can still be optimal when actions tie; both implementations here break ties toward the smaller order.</p>
+<p>VI used 13 Bellman sweeps per product. PI used 3 improvement iterations and 38 (Intel) or 30 (AMD) evaluation sweeps. These sweep counts are not directly comparable because VI checks all feasible actions while PI evaluates the current policy. Runtime was mixed, so this single small run does not show a clear winner.</p>
+<p>For the 5x shortage penalty, the saved base and modified policy arrays show 13 changed states: two inventory states in June, two in July, one per month from August through April, and none in May. In each changed state, the order rises by one delta step. These changed states are not reached in the paired trajectories, so their simulated costs are unchanged. This is specific to these product inputs and this state grid.</p>
 </div>
 </div>
 </div>
@@ -12144,15 +12140,15 @@ $$\text{months} \times \text{states} \times \text{actions} \times \text{demand o
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=21c92929">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e30e891a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Conclusion">Conclusion<a class="anchor-link" href="#Conclusion">¶</a></h2><p>I modelled the 12-month inventory problem of two products as finite-horizon MDPs and solved them with both Value Iteration and Policy Iteration. The two algorithms gave identical value functions and identical ordering policies. The simulated mean total cost over 100 demand paths was about 457,494 for Intel Xeon E5-2695 V2 and about 151,921 for AMD 100-506061.</p>
+<h2 id="Conclusion">Conclusion<a class="anchor-link" href="#Conclusion">¶</a></h2><p>I modelled the 12-month inventory problem of two products as finite-horizon MDPs and solved them with both Value Iteration and Policy Iteration. The two algorithms gave identical value functions and ordering policies. The simulated mean total cost over 100 demand paths was about 457,494 for Intel Xeon E5-2695 V2 and about 151,921 for AMD 100-506061.</p>
 <p><strong>Limitations.</strong> Each selected product has recorded demand in only two of the 12 months. The other ten months are treated as zero recorded demand, which is an assumption and not a fact. Months without a cost record use the product's average historical cost, and both products have only one distinct historical cost, so I cannot say whether their cost changes over time. The low demand fulfillment (about 72% and 55%) comes from the small order limits, so the results should be read together with these assumptions.</p>
-<p><strong>Reproducibility.</strong> Seed 84 is used for <code>random</code> and <code>numpy</code>. Demand trajectories use seed $84 + 10000 + k$ where $k$ is the product index. Parameters: $\gamma = 1$, $\theta = 10^{-3}$, 100 trajectories per product. Tables and figures are saved in <code>outputs/dp/</code>. The VM ID and the timestamped screenshots still have to be added from the actual Prayogshala run.</p>
+<p><strong>Reproducibility.</strong> Seed 84 is used for <code>random</code> and <code>numpy</code>. Demand trajectories use seed $84 + 10000 + k$ where $k$ is the product index. Parameters: $\gamma = 1$, $\theta = 10^{-3}$, 100 trajectories per product. Tables and figures are saved in <code>outputs/dp/</code>. This notebook records execution timestamp and host information in its first cell.</p>
 </div>
 </div>
 </div>
